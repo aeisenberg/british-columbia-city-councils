@@ -89,6 +89,7 @@ export async function report(original, results, pullRequest, limit = bodyLimit, 
     `Pull request: ${pullRequest}`,
   ].join('\n\n');
   const parts = [];
+  const summaries = new Map();
   for (const { kind, output } of manifest.pending) {
     const directory = path.dirname(output);
     const items = JSON.parse(await readFile(path.join(results, output), 'utf8'));
@@ -96,7 +97,9 @@ export async function report(original, results, pullRequest, limit = bodyLimit, 
     const [, date, meeting] = directory.split('/');
     const title = `### ${date} ${meeting}: ${kind === 'agenda' ? 'Agenda' : 'Minutes'}`;
     const source = `Source: ${sources.documents[kind].url}`;
-    parts.push(...sectionParts(title, source, documentTableData(kind, items), limit - 100));
+    const sections = sectionParts(title, source, documentTableData(kind, items), limit - 100);
+    parts.push(...sections);
+    summaries.set(directory, [...summaries.get(directory) ?? [], ...sections]);
   }
   // Fill the issue body first. Parts that do not fit go, in order, into
   // comments on the same issue.
@@ -109,6 +112,19 @@ export async function report(original, results, pullRequest, limit = bodyLimit, 
   const [body, ...partsForComments] = bodies;
   const comments = partsForComments.map((comment, index) =>
     `<!-- vancouver-report:${manifest.window.today}:part-${index + 1} -->\n\n${comment}`);
+  for (const [directory, sections] of summaries) {
+    const file = path.join(results, directory, 'summary.md');
+    let summary = '';
+    try {
+      summary = await readFile(file, 'utf8');
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    for (const section of sections) {
+      if (!summary.includes(section)) summary = [summary.trimEnd(), section].filter(Boolean).join('\n\n');
+    }
+    await writeFile(file, `${summary.trimEnd()}\n`);
+  }
   const runSuffix = runId ? ` (run ${runId})` : '';
   return { title: `Vancouver council records: ${manifest.window.today}${runSuffix}`, body, comments };
 }

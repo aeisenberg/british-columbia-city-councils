@@ -49,7 +49,7 @@ export async function validateArchive(root, { complete = true } = {}) {
     .map(file => `vancouver/${file}`);
   const directories = new Map();
   for (const file of files) {
-    if (!/^vancouver\/\d{4}-\d{2}-\d{2}\/[a-z0-9_-]+\/(agenda\.pdf|minutes\.pdf|agenda\.json|minutes\.json|sources\.json)$/.test(file)) {
+    if (!/^vancouver\/\d{4}-\d{2}-\d{2}\/[a-z0-9_-]+\/(agenda\.pdf|minutes\.pdf|agenda\.json|minutes\.json|sources\.json|summary\.md)$/.test(file)) {
       throw new Error(`Unexpected archive path: ${file}`);
     }
     const directory = path.posix.dirname(file);

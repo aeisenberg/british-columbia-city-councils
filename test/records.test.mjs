@@ -144,10 +144,55 @@ test('report renders one escaped table per new document', async t => {
     'Vancouver council records: 2026-11-27 (run 123)');
   assert.match(body, /### 2026-11-18 cfsc20261118: Agenda/);
   assert.match(body, /\| 1 \| Fees &#124; &lt;b&gt;&#64;team&lt;\/b&gt; \| — \| Yes \| 3 \|/);
+  const summaryFile = path.join(root, 'vancouver/2026-11-18/cfsc20261118/summary.md');
+  const section = body.slice(body.indexOf('### ')).trimEnd();
+  assert.equal(await readFile(summaryFile, 'utf8'), `${section}\n`);
+  await report(root, root, 'https://github.com/o/r/pull/1');
+  assert.equal(await readFile(summaryFile, 'utf8'), `${section}\n`);
   assert.match(documentTable('minutes', [{
     description: 'Motion', movedBy: 'A', secondedBy: null, passed: false,
     voting: { mode: 'individual', votes: [{ person: 'A', vote: 'for' }, { person: 'B', vote: 'against' }, { person: 'C', vote: 'against' }] },
   }]), /\| 1 \| Motion \| A \| — \| Failed \| for: A; against: B, C \|/);
+});
+
+test('report appends later meeting sections to summaries without duplicates', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'council-report-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const { directory } = await fixture(root, false);
+  await writeFile(path.join(root, directory, 'agenda.json'), JSON.stringify([
+    { number: '1', description: 'Agenda item', motionUrl: null, withdrawn: false, registeredSpeakers: null },
+  ]));
+  const summaryFile = path.join(root, directory, 'summary.md');
+  const agendaReport = await report(root, root, 'https://github.com/o/r/pull/1');
+  const agendaSection = agendaReport.body.slice(agendaReport.body.indexOf('### ')).trimEnd();
+  assert.equal(await readFile(summaryFile, 'utf8'), `${agendaSection}\n`);
+
+  const pdf = Buffer.from('%PDF-1.4\nMinutes fixture');
+  await writeFile(path.join(root, directory, 'minutes.pdf'), pdf);
+  await writeFile(path.join(root, directory, 'minutes.json'), JSON.stringify([{
+    description: 'Minutes item', movedBy: 'Councillor A', secondedBy: null, passed: true,
+    voting: { mode: 'unanimous', result: 'for' },
+  }]));
+  const sourcesFile = path.join(root, directory, 'sources.json');
+  const sources = JSON.parse(await readFile(sourcesFile, 'utf8'));
+  sources.documents.minutes = {
+    url: 'https://council.vancouver.ca/20261118/documents/minutes.pdf',
+    downloadedOn: '2026-11-27',
+    sha256: digest(pdf),
+  };
+  await writeFile(sourcesFile, JSON.stringify(sources));
+  const manifestFile = path.join(root, 'manifest.json');
+  const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
+  manifest.pending = [{ kind: 'minutes', output: `${directory}/minutes.json` }];
+  await writeFile(manifestFile, JSON.stringify(manifest));
+
+  const minutesReport = await report(root, root, 'https://github.com/o/r/pull/1');
+  const minutesSection = minutesReport.body.slice(minutesReport.body.indexOf('### ')).trimEnd();
+  const expected = `${agendaSection}\n\n${minutesSection}\n`;
+  assert.equal(await readFile(summaryFile, 'utf8'), expected);
+  await report(root, root, 'https://github.com/o/r/pull/1');
+  assert.equal(await readFile(summaryFile, 'utf8'), expected);
+  await validateArchive(root);
 });
 
 test('report moves oversized tables into comments without dropping rows', async t => {

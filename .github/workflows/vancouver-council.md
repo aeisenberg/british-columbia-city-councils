@@ -35,13 +35,10 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Install npm dependencies through CFS
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Install npm dependencies
         run: |
-          gh extension install github/gh-cfs --pin v0.3.0
-          gh cfs -- npm ci --no-audit --no-fund
-          gh cfs -- npx playwright install --with-deps chromium
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
       - name: Restore archive
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,12 +74,8 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Install validation dependencies through CFS
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh extension install github/gh-cfs --pin v0.3.0
-          gh cfs -- npm ci --no-audit --no-fund
+      - name: Install validation dependencies
+        run: npm ci --no-audit --no-fund
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: council-sources
@@ -152,12 +145,8 @@ steps:
   - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
     with:
       node-version: "22"
-  - name: Install validation dependencies through CFS
-    env:
-      GH_TOKEN: ${{ github.token }}
-    run: |
-      gh extension install github/gh-cfs --pin v0.3.0
-      gh cfs -- npm ci --no-audit --no-fund
+  - name: Install validation dependencies
+    run: npm ci --no-audit --no-fund
   - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
     with:
       name: council-sources

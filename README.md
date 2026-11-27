@@ -74,13 +74,11 @@ or speaker counts.
 
 ### Local commands
 
-Use Node.js 22.13 or later. Put `gh cfs --` before npm commands that install
-or update packages:
+Use Node.js 22.13 or later:
 
 ```bash
-gh extension install github/gh-cfs --pin v0.3.0
-gh cfs -- npm ci
-gh cfs -- npx playwright install chromium
+npm ci
+npx playwright install chromium
 HEADED=1 npm run collect -- .collection
 npm run validate -- .collection
 npm test

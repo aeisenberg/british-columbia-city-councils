@@ -20,12 +20,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - name: Install npm dependencies through CFS
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Install npm dependencies
         run: |
-          gh extension install github/gh-cfs --pin v0.3.0
-          gh cfs -- npm ci --no-audit --no-fund
-          gh cfs -- npx playwright install --with-deps chromium
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run test:browser

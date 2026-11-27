@@ -14,10 +14,10 @@ available minutes for meetings dated today or earlier. Minutes come from the
 **Read the minutes** link. Playwright also retrieves the PDFs.
 
 Each meeting has a separate directory because multiple meetings can occur on
-one date. The `vancoouver` spelling is intentional; archive paths depend on it:
+one date:
 
 ```text
-vancoouver/YYYY-MM-DD/<meeting-id>/
+vancouver/YYYY-MM-DD/<meeting-id>/
   agenda.pdf
   agenda.json
   minutes.pdf

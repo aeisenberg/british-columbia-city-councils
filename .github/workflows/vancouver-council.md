@@ -84,15 +84,15 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: council-results
-          path: .collection-results/vancoouver
+          path: .collection-results/vancouver
         if: needs.agent.result == 'success'
       - name: Prepare archive directories
-        run: mkdir -p .collection-original/vancoouver .collection-results/vancoouver
+        run: mkdir -p .collection-original/vancouver .collection-results/vancouver
       - name: Reuse the unchanged archive when extraction was skipped
         if: needs.agent.result == 'skipped'
         run: |
-          if [[ -d .collection-original/vancoouver ]]; then
-            cp -a .collection-original/vancoouver/. .collection-results/vancoouver/
+          if [[ -d .collection-original/vancouver ]]; then
+            cp -a .collection-original/vancouver/. .collection-results/vancouver/
           fi
       - name: Validate unchanged documents and extracted JSON
         run: node scripts/validate.mjs .collection-results .collection-original
@@ -161,7 +161,7 @@ post-steps:
     if: success()
     with:
       name: council-results
-      path: /tmp/gh-aw/agent/collection/vancoouver/
+      path: /tmp/gh-aw/agent/collection/vancouver/
       if-no-files-found: error
 ---
 

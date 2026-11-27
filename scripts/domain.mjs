@@ -44,7 +44,7 @@ export function meetingFromLink(value, window) {
   requireDate(date);
   if (date < window.start || date > window.end) return null;
   const id = match[4].toLowerCase();
-  return { date, id, url, directory: `vancoouver/${date}/${id}` };
+  return { date, id, url, directory: `vancouver/${date}/${id}` };
 }
 
 export function digest(bytes) {

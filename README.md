@@ -23,6 +23,7 @@ vancouver/YYYY-MM-DD/<meeting-id>/
   minutes.pdf
   minutes.json
   sources.json
+  summary.md
 ```
 
 The archive lives on the default branch. Each run that adds files commits
@@ -41,6 +42,8 @@ the same issue. Each split part repeats its heading and table header.
 
 `sources.json` records document URLs, download dates, and SHA-256 checksums.
 `schemas/sources.schema.json` defines its structure.
+`summary.md` contains the matching issue section for each agenda or minutes
+record. Sections from later runs are appended without duplicating existing text.
 Existing documents and JSON are immutable. Missing agenda or minutes links are
 retried on later days while the meeting remains in the window. If a saved PDF
 has no JSON, the JSON is extracted from that file without downloading it again.

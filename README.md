@@ -72,11 +72,13 @@ visible window is the default; set `HEADLESS=1` only for offline tests.
 Both vancouver.ca hosts set a `cf_clearance` cookie, and Cloudflare blocks
 council.vancouver.ca requests that send it. The collector deletes this cookie
 before each council page and PDF request.
-Cloudflare can still block pages or PDFs. The collector logs each request with
-its status and `cf-ray` ID, and a block error includes the page title. A block
-fails the run; it does not publish an incomplete archive. The collector does
-not bypass challenges or copy browser cookies. It saves each agenda once and
-does not refresh revisions or speaker counts.
+Cloudflare can still block pages or PDFs. The collector logs request status and
+`cf-ray` IDs, including separate PDF popup and fetch responses with redirect
+chains. These diagnostics omit cookies and authorization headers. A block
+error includes the page title and fails the run; it does not publish an
+incomplete archive. The collector does not bypass challenges or copy browser
+cookies. It saves each agenda once and does not refresh revisions or speaker
+counts.
 
 ### Local commands
 

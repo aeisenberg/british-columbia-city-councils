@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile, stat, appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { calendarUrl, councilUrl, dateWindow, digest, meetingFromLink, requirePdf, vancouverToday } from './domain.mjs';
+import { traceResource } from './request-trace.mjs';
 import { archiveFiles, validateArchive } from './validate.mjs';
 
 async function exists(file) {
@@ -86,11 +87,15 @@ async function clickPdf(page, link) {
   // Keep the agenda tab available while the linked document opens.
   await link.evaluate(anchor => { anchor.target = '_blank'; });
   await dropClearance(page);
-  const [documentPage] = await Promise.all([
-    page.context().waitForEvent('page', { timeout: 60000 }),
-    link.click({ timeout: 60000 }),
-  ]);
+  const stopTrace = traceResource(page.context(), url, record => console.log(
+    `${new Date().toISOString()} PDF ${JSON.stringify(record)}`,
+  ));
+  let documentPage;
   try {
+    [documentPage] = await Promise.all([
+      page.context().waitForEvent('page', { timeout: 60000 }),
+      link.click({ timeout: 60000 }),
+    ]);
     // Chrome exposes viewer HTML via response.body(). Read the actual PDF in
     // the source tab using its browser session, not Playwright's HTTP client.
     const result = await page.evaluate(async href => {
@@ -99,13 +104,13 @@ async function clickPdf(page, link) {
       if (!response.ok) return { status: response.status, cfRay };
       return { status: response.status, cfRay, data: [...new Uint8Array(await response.arrayBuffer())] };
     }, url);
-    logRequest(url, result.status, result.cfRay);
     if (!result.data) throw new Error(`PDF returned ${result.status}: ${url} (cf-ray: ${result.cfRay})`);
     const bytes = Buffer.from(result.data);
     requirePdf(bytes, url);
     return { url, bytes };
   } finally {
-    await documentPage.close();
+    stopTrace();
+    await documentPage?.close();
   }
 }
 

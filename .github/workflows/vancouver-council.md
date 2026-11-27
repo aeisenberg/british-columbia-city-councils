@@ -18,7 +18,9 @@ tools:
   bash:
     - "cat"
     - "ls"
-    - "node scripts/validate.mjs:*"
+    # Copilot CLI matches only the command name, except for git and gh
+    # subcommands, so a rule that names a script never matches.
+    - "node"
 safe-outputs:
   create-issue: false
 jobs:

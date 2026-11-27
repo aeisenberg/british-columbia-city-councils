@@ -121,10 +121,20 @@ test('collector visits and processes every meeting in the date window', async t 
   const urls = ['20261114/regu20261114ag.htm', '20261118/cfsc20261118ag.htm', '20261127/regu20261127ag.htm',
     '20261201/regu20261201ag.htm', '20261208/regu20261208ag.htm'].map(url => `https://council.vancouver.ca/${url}`);
   const visited = [];
+  // The first meeting's PDF succeeds on the third fetch; the second's never does.
+  const fetches = new Map();
+  const blockedFetches = { '/20261114/documents/agenda.pdf': 2, '/20261118/documents/agenda.pdf': Infinity };
   await page.context().route('https://**.vancouver.ca/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('.pdf')) {
-      await route.fulfill({ contentType: 'application/pdf', body: agendaPdf });
+      const isFetch = route.request().resourceType() === 'fetch';
+      const count = (fetches.get(url.pathname) ?? 0) + (isFetch ? 1 : 0);
+      fetches.set(url.pathname, count);
+      if (isFetch && count <= (blockedFetches[url.pathname] ?? 0)) {
+        await route.fulfill({ status: 403, headers: { 'cf-ray': `ray-${count}` }, body: 'Forbidden' });
+      } else {
+        await route.fulfill({ contentType: 'application/pdf', body: agendaPdf });
+      }
     } else if (url.hostname === 'app.vancouver.ca') {
       await route.fulfill({ contentType: 'text/html', body: `
             <button>By date</button>
@@ -138,10 +148,23 @@ test('collector visits and processes every meeting in the date window', async t 
       await route.fulfill({ contentType: 'text/html', body: '<a href="documents/agenda.pdf">Download the agenda</a>' });
     }
   });
-  const first = await collect(root, '2026-11-27', page);
+  const first = await collect(root, '2026-11-27', page, { pdfRetryDelayMs: 10 });
   assert.deepEqual([...new Set(visited)], urls);
   assert.deepEqual(first.pending.map(item => item.source),
+    urls.filter(url => !url.includes('20261118')).map(url => `sources/${url.match(/\/([^/]+)ag\.htm$/)[1]}-agenda.txt`));
+  assert.equal(fetches.get('/20261114/documents/agenda.pdf'), 3);
+  assert.equal(fetches.get('/20261118/documents/agenda.pdf'), 3);
+  assert.deepEqual(first.unavailable.filter(item => item.kind === 'agenda'), [{
+    meeting: urls[1], kind: 'agenda', reason: 'Cloudflare returned 403 three times (cf-ray: ray-3)',
+  }]);
+  blockedFetches['/20261118/documents/agenda.pdf'] = 0;
+  const retried = await collect(root, '2026-11-27', page, { pdfRetryDelayMs: 10 });
+  // Earlier PDFs are not downloaded again; their JSON output is still pending.
+  assert.deepEqual(retried.pending.map(item => item.source),
     urls.map(url => `sources/${url.match(/\/([^/]+)ag\.htm$/)[1]}-agenda.txt`));
+  assert.equal(fetches.get('/20261114/documents/agenda.pdf'), 3);
+  assert.equal(fetches.get('/20261118/documents/agenda.pdf'), 4);
+  assert.deepEqual(retried.unavailable.filter(item => item.kind === 'agenda'), []);
   assert.equal('deferred' in first, false);
 });
 

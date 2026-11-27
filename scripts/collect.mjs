@@ -118,7 +118,22 @@ async function discover(page, window) {
   return [...meetings.values()].sort((a, b) => a.url.localeCompare(b.url));
 }
 
-async function clickPdf(page, link) {
+// Cloudflare can block a PDF on the runner after other PDFs succeed.
+async function fetchPdf(page, url, retryDelayMs) {
+  for (let attempt = 1; ; attempt++) {
+    const result = await page.evaluate(async href => {
+      const response = await fetch(href, { credentials: 'omit', signal: AbortSignal.timeout(60000) });
+      const cfRay = response.headers.get('cf-ray');
+      if (!response.ok) return { status: response.status, cfRay };
+      return { status: response.status, cfRay, data: [...new Uint8Array(await response.arrayBuffer())] };
+    }, url);
+    if (result.status !== 403 || attempt === 3) return result;
+    logRequest(url, `403 attempt ${attempt}; retrying in ${retryDelayMs} ms`, result.cfRay);
+    await page.waitForTimeout(retryDelayMs);
+  }
+}
+
+async function clickPdf(page, link, retryDelayMs) {
   const url = councilUrl(await link.getAttribute('href'), page.url());
   if (new URL(url).origin !== new URL(page.url()).origin) {
     throw new Error(`Cross-origin PDF download is unsupported: ${url}`);
@@ -137,12 +152,8 @@ async function clickPdf(page, link) {
     ]);
     // Chrome exposes viewer HTML via response.body(). Read the actual PDF in
     // the source tab using its browser session, not Playwright's HTTP client.
-    const result = await page.evaluate(async href => {
-      const response = await fetch(href, { credentials: 'omit', signal: AbortSignal.timeout(60000) });
-      const cfRay = response.headers.get('cf-ray');
-      if (!response.ok) return { status: response.status, cfRay };
-      return { status: response.status, cfRay, data: [...new Uint8Array(await response.arrayBuffer())] };
-    }, url);
+    const result = await fetchPdf(page, url, retryDelayMs);
+    if (result.status === 403) return { url, blocked: result.cfRay };
     if (!result.data) throw new Error(`PDF returned ${result.status}: ${url} (cf-ray: ${result.cfRay})`);
     const bytes = Buffer.from(result.data);
     requirePdf(bytes, url);
@@ -164,7 +175,7 @@ async function pdfText(bytes) {
   }
 }
 
-export async function collect(root, today = vancouverToday(), suppliedPage) {
+export async function collect(root, today = vancouverToday(), suppliedPage, { pdfRetryDelayMs = 10000 } = {}) {
   const window = dateWindow(today);
   await mkdir(path.join(root, 'sources'), { recursive: true });
   await mkdir(path.join(root, 'vancoouver'), { recursive: true });
@@ -204,7 +215,14 @@ export async function collect(root, today = vancouverToday(), suppliedPage) {
             unavailable.push({ meeting: meeting.url, kind, reason: 'Link not yet published' });
             continue;
           }
-          const downloaded = await clickPdf(page, link);
+          const downloaded = await clickPdf(page, link, pdfRetryDelayMs);
+          if (downloaded.blocked !== undefined) {
+            // No PDF is saved, so the next run requests it again.
+            unavailable.push({
+              meeting: meeting.url, kind, reason: `Cloudflare returned 403 three times (cf-ray: ${downloaded.blocked})`,
+            });
+            continue;
+          }
           await writeFile(pdf, downloaded.bytes, { flag: 'wx' });
           metadata.documents[kind] = {
             url: downloaded.url, sha256: digest(downloaded.bytes), downloadedOn: today,

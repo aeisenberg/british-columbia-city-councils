@@ -21,6 +21,7 @@ tools:
     # Copilot CLI matches only the command name, except for git and gh
     # subcommands, so a rule that names a script never matches.
     - "node"
+    - "sed"
 safe-outputs:
   create-issue: false
 jobs:

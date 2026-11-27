@@ -66,11 +66,28 @@ runs unit and browser tests on pushes and pull requests.
    workflow's GitHub Actions token to push to `automation/vancouver-council`.
    Pull requests that this token opens do not start other workflows.
 
-The collector runs Chromium under Xvfb, a virtual display server, on the Actions
-runner. Cloudflare can still block pages or PDFs. A block fails the run; it does
-not publish an incomplete archive. The collector does not bypass challenges or
-copy browser cookies. It saves each agenda once and does not refresh revisions
-or speaker counts.
+The collector job runs on a macOS runner because Cloudflare blocks council PDFs
+from hosted Linux runners. The other jobs run on Linux and do not contact
+vancouver.ca. The collector runs Chromium with a visible window. Cloudflare
+blocks headless Chromium, so a visible window is the default; set `HEADLESS=1`
+only for offline tests.
+Both vancouver.ca hosts set a `cf_clearance` cookie, and Cloudflare blocks
+council.vancouver.ca requests that send it. The collector deletes this cookie
+before each council page and PDF request.
+Cloudflare can still block pages or PDFs. On hosted runners, it has blocked a
+PDF a few seconds after it allowed another one. When a page shows the
+"Just a moment..." challenge, the collector waits up to 30 seconds for the
+browser to pass it and load the page. When a meeting page or PDF returns 403,
+the collector waits 10 seconds and tries again, up to three requests in total.
+If all three fail, the collector records the documents in the manifest's
+`unavailable` list and continues with the next document or meeting. It does
+not save a blocked PDF, so the next run requests it again. If the calendar
+page is blocked, or a page shows a block without a 403, the run fails and
+does not publish an incomplete archive. The collector logs request status and
+`cf-ray` IDs, including separate PDF popup and fetch responses with redirect
+chains. These diagnostics omit cookies and authorization headers. The
+collector does not solve challenges itself or copy browser cookies. It saves
+each agenda once and does not refresh revisions or speaker counts.
 
 ### Local commands
 
@@ -79,7 +96,7 @@ Use Node.js 22.13 or later:
 ```bash
 npm ci
 npx playwright install chromium
-HEADED=1 npm run collect -- .collection
+npm run collect -- .collection
 npm run validate -- .collection
 npm test
 npm run test:browser

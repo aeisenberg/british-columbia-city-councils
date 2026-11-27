@@ -66,11 +66,17 @@ runs unit and browser tests on pushes and pull requests.
    workflow's GitHub Actions token to push to `automation/vancouver-council`.
    Pull requests that this token opens do not start other workflows.
 
-The collector runs Chromium under Xvfb, a virtual display server, on the Actions
-runner. Cloudflare can still block pages or PDFs. A block fails the run; it does
-not publish an incomplete archive. The collector does not bypass challenges or
-copy browser cookies. It saves each agenda once and does not refresh revisions
-or speaker counts.
+The collector runs Chromium with a visible window under Xvfb, a virtual display
+server, on the Actions runner. Cloudflare blocks headless Chromium, so a
+visible window is the default; set `HEADLESS=1` only for offline tests.
+Both vancouver.ca hosts set a `cf_clearance` cookie, and Cloudflare blocks
+council.vancouver.ca requests that send it. The collector deletes this cookie
+before each council page and PDF request.
+Cloudflare can still block pages or PDFs. The collector logs each request with
+its status and `cf-ray` ID, and a block error includes the page title. A block
+fails the run; it does not publish an incomplete archive. The collector does
+not bypass challenges or copy browser cookies. It saves each agenda once and
+does not refresh revisions or speaker counts.
 
 ### Local commands
 
@@ -79,7 +85,7 @@ Use Node.js 22.13 or later:
 ```bash
 npm ci
 npx playwright install chromium
-HEADED=1 npm run collect -- .collection
+npm run collect -- .collection
 npm run validate -- .collection
 npm test
 npm run test:browser

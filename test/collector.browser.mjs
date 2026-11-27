@@ -22,9 +22,14 @@ test('collector filters dates, follows pagination and links, and skips saved PDF
   const urls = ['20261118/cfsc20261118ag.htm', '20261201/regu20261201ag.htm'];
   const requests = new Map();
   let minutesPublished = false;
+  let councilClearance = false;
   await page.context().route('https://**.vancouver.ca/**', async route => {
     const url = new URL(route.request().url());
     requests.set(url.pathname, (requests.get(url.pathname) ?? 0) + 1);
+    if (url.hostname === 'council.vancouver.ca' && /cf_clearance=/.test(await route.request().headerValue('cookie') ?? '')) {
+      councilClearance = true;
+    }
+    await page.context().addCookies([{ name: 'cf_clearance', value: 'x', domain: '.vancouver.ca', path: '/' }]);
     if (url.pathname.endsWith('/agenda.pdf')) {
       await route.fulfill({ contentType: 'application/pdf', body: agendaPdf });
     } else if (url.pathname.endsWith('/minutes.pdf')) {
@@ -54,6 +59,7 @@ test('collector filters dates, follows pagination and links, and skips saved PDF
     }
   });
   const first = await collect(root, '2026-11-27', page);
+  assert.equal(councilClearance, false);
   assert.equal(first.pending.length, 2);
   assert.deepEqual(first.unavailable.map(item => item.kind), ['minutes']);
   const pdfRequests = [...requests].filter(([url]) => url.endsWith('.pdf'));
@@ -72,9 +78,12 @@ test('collector filters dates, follows pagination and links, and skips saved PDF
   const second = await collect(root, '2026-11-27', page);
   assert.equal(second.pending.length, 0);
   for (const [url, count] of pdfRequests) assert.equal(requests.get(url), count);
+  const meetingPath = `/${urls[0]}`;
+  const visitsBeforeRecovery = requests.get(meetingPath);
   await rm(path.join(root, first.pending[0].output));
   const recovered = await collect(root, '2026-11-27', page);
   assert.equal(recovered.pending.length, 1);
+  assert.equal(requests.get(meetingPath), visitsBeforeRecovery + 1);
   for (const [url, count] of pdfRequests) assert.equal(requests.get(url), count);
   await writeFile(path.join(root, recovered.pending[0].output), JSON.stringify([
     { number: '1', description: 'Test motion', motionUrl: null, withdrawn: false, registeredSpeakers: null },
@@ -88,6 +97,43 @@ test('collector filters dates, follows pagination and links, and skips saved PDF
   const sources = JSON.parse(await readFile(path.join(root, path.dirname(lateMinutes.pending[0].output), 'sources.json'), 'utf8'));
   assert.match(sources.documents.agenda.url, /\/agenda\.pdf$/);
   assert.match(sources.documents.minutes.url, /\/minutes\.pdf$/);
+});
+
+test('collector visits and processes every meeting in the date window', async t => {
+  const browser = await chromium.launch({
+    headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+  });
+  t.after(() => browser.close());
+  const root = await mkdtemp(path.join(os.tmpdir(), 'council-limit-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const page = await browser.newPage();
+  await page.setContent('<p>Agenda contents.</p>');
+  const agendaPdf = await page.pdf();
+  const urls = ['20261114/regu20261114ag.htm', '20261118/cfsc20261118ag.htm', '20261127/regu20261127ag.htm',
+    '20261201/regu20261201ag.htm', '20261208/regu20261208ag.htm'].map(url => `https://council.vancouver.ca/${url}`);
+  const visited = [];
+  await page.context().route('https://**.vancouver.ca/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('.pdf')) {
+      await route.fulfill({ contentType: 'application/pdf', body: agendaPdf });
+    } else if (url.hostname === 'app.vancouver.ca') {
+      await route.fulfill({ contentType: 'text/html', body: `
+            <button>By date</button>
+            <input id="searchDateRange-start-input-id">
+            <input id="searchDateRange-end-input-id">
+            <button>Display</button>
+            <table><tbody>${urls.map(href => `<tr><td><a href="${href}">Agenda and Minutes</a></td></tr>`).join('')}</tbody></table>
+            <button title="Go to the next page" aria-disabled="true">Next</button>` });
+    } else {
+      visited.push(url.href);
+      await route.fulfill({ contentType: 'text/html', body: '<a href="documents/agenda.pdf">Download the agenda</a>' });
+    }
+  });
+  const first = await collect(root, '2026-11-27', page);
+  assert.deepEqual([...new Set(visited)], urls);
+  assert.deepEqual(first.pending.map(item => item.source),
+    urls.map(url => `sources/${url.match(/\/([^/]+)ag\.htm$/)[1]}-agenda.txt`));
+  assert.equal('deferred' in first, false);
 });
 
 test('collector fails on HTTP errors and Cloudflare challenge pages', async t => {

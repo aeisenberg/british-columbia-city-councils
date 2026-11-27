@@ -46,8 +46,6 @@ jobs:
         run: bash scripts/archive.sh restore .collection
       - name: Find and download documents with Playwright
         id: download
-        env:
-          HEADED: "1"
         run: xvfb-run --auto-servernum node scripts/collect.mjs .collection
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

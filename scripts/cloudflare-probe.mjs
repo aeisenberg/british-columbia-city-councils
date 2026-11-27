@@ -49,8 +49,7 @@ for (const scenario of scenarios) {
   }
 }
 
-// Reproduce the real run: calendar search, pagination, then each meeting page.
-process.env.HEADED = '1';
+// Reproduce the real run: calendar search, pagination, then meeting pages.
 try {
   const root = await mkdtemp(path.join(os.tmpdir(), 'probe-'));
   const manifest = await collect(root);

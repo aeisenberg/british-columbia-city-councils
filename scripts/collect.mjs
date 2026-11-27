@@ -17,15 +17,32 @@ async function exists(file) {
   }
 }
 
+function logRequest(url, status, cfRay) {
+  console.log(`${new Date().toISOString()} ${status} ${url}${cfRay ? ` cf-ray=${cfRay}` : ''}`);
+}
+
+// Both vancouver.ca hosts set cf_clearance on .vancouver.ca, and Cloudflare
+// blocks council.vancouver.ca requests that carry it. Requests without it pass.
+async function dropClearance(page) {
+  await page.context().clearCookies({ name: 'cf_clearance' });
+}
+
 async function checkedPage(page, url) {
+  await dropClearance(page);
   const response = await page.goto(councilUrl(url), {
     waitUntil: 'domcontentloaded', timeout: 60000, referer: calendarUrl,
   });
-  if (!response?.ok()) throw new Error(`Council page returned ${response?.status()}: ${url}`);
+  const cfRay = response?.headers()['cf-ray'];
+  logRequest(url, response?.status(), cfRay);
+  const title = await page.title();
+  if (!response?.ok()) {
+    throw new Error(`Council page returned ${response?.status()}: ${url} (title: ${title}; cf-ray: ${cfRay})`);
+  }
   // Reject redirects away from the allow-listed council hosts.
   councilUrl(page.url());
-  const title = await page.title();
-  if (/attention required|just a moment/i.test(title)) throw new Error(`Cloudflare blocked ${url}`);
+  if (/attention required|just a moment/i.test(title)) {
+    throw new Error(`Cloudflare blocked ${url} (title: ${title}; cf-ray: ${cfRay})`);
+  }
 }
 
 async function discover(page, window) {
@@ -68,6 +85,7 @@ async function clickPdf(page, link) {
   }
   // Keep the agenda tab available while the linked document opens.
   await link.evaluate(anchor => { anchor.target = '_blank'; });
+  await dropClearance(page);
   const [documentPage] = await Promise.all([
     page.context().waitForEvent('page', { timeout: 60000 }),
     link.click({ timeout: 60000 }),
@@ -75,12 +93,15 @@ async function clickPdf(page, link) {
   try {
     // Chrome exposes viewer HTML via response.body(). Read the actual PDF in
     // the source tab using its browser session, not Playwright's HTTP client.
-    const data = await page.evaluate(async href => {
-      const response = await fetch(href, { credentials: 'same-origin', signal: AbortSignal.timeout(60000) });
-      if (!response.ok) throw new Error(`PDF returned ${response.status}: ${href}`);
-      return [...new Uint8Array(await response.arrayBuffer())];
+    const result = await page.evaluate(async href => {
+      const response = await fetch(href, { credentials: 'omit', signal: AbortSignal.timeout(60000) });
+      const cfRay = response.headers.get('cf-ray');
+      if (!response.ok) return { status: response.status, cfRay };
+      return { status: response.status, cfRay, data: [...new Uint8Array(await response.arrayBuffer())] };
     }, url);
-    const bytes = Buffer.from(data);
+    logRequest(url, result.status, result.cfRay);
+    if (!result.data) throw new Error(`PDF returned ${result.status}: ${url} (cf-ray: ${result.cfRay})`);
+    const bytes = Buffer.from(result.data);
     requirePdf(bytes, url);
     return { url, bytes };
   } finally {
@@ -105,7 +126,8 @@ export async function collect(root, today = vancouverToday(), suppliedPage) {
   await mkdir(path.join(root, 'vancoouver'), { recursive: true });
   await validateArchive(root, { complete: false });
   const browser = suppliedPage ? null : await chromium.launch({
-    headless: process.env.HEADED !== '1',
+    // Cloudflare blocks headless Chromium, so a visible window is the default.
+    headless: process.env.HEADLESS === '1',
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
   });
   const pending = [];
@@ -129,7 +151,7 @@ export async function collect(root, today = vancouverToday(), suppliedPage) {
         const json = path.join(directory, `${kind}.json`);
         const source = `sources/${meeting.id}-${kind}.txt`;
         if (!await exists(pdf)) {
-          await checkedPage(page, meeting.url);
+          if (!meetingPageLoaded) await checkedPage(page, meeting.url);
           meetingPageLoaded = true;
           const link = page.getByRole('link', {
             name: kind === 'minutes' ? /read the minutes/i : /download the agenda/i,
@@ -151,6 +173,7 @@ export async function collect(root, today = vancouverToday(), suppliedPage) {
           let text = await pdfText(bytes);
           if (kind === 'agenda') {
             if (!meetingPageLoaded) await checkedPage(page, meeting.url);
+            meetingPageLoaded = true;
             const links = await page.locator('a[href]').evaluateAll(elements => elements.map(a => ({
               text: a.textContent.trim(), url: a.href,
             })));

@@ -46,7 +46,7 @@ elif [[ "$mode" == "publish" ]]; then
   work="$(mktemp -d)"
   # This path is created by mktemp above and contains only this publish's clone.
   trap 'rm -rf "$work"' EXIT
-  git init --quiet "$work"
+  git init --quiet --object-format="$(git rev-parse --show-object-format)" "$work"
   git -C "$work" remote add origin "$(git remote get-url origin)"
   # Carry any checkout-scoped authentication into this separate Git directory.
   while IFS= read -r key; do

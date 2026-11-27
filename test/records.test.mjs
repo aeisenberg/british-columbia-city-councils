@@ -201,10 +201,10 @@ if [[ "$1 $2" == "pr create" ]]; then
 fi
 exit 1
 `, { mode: 0o755 });
-  execFileSync('git', ['init', '--quiet', '--bare', '--initial-branch=main', remote]);
+  execFileSync('git', ['init', '--quiet', '--bare', '--object-format=sha256', '--initial-branch=main', remote]);
   await mkdir(checkout);
   const git = (...args) => execFileSync('git', args, { cwd: checkout, stdio: 'pipe' }).toString().trim();
-  git('init', '--quiet', '--initial-branch=main');
+  git('init', '--quiet', '--object-format=sha256', '--initial-branch=main');
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '--allow-empty', '-m', 'init');
   git('remote', 'add', 'origin', remote);
   git('push', '--quiet', 'origin', 'main');

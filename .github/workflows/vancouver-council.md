@@ -106,7 +106,8 @@ jobs:
           pr_url="$(gh pr list --head "${ARCHIVE_BRANCH:-automation/vancouver-council}" --base "$DEFAULT_BRANCH" --state open --json url --jq '.[0].url // ""')"
           if [[ -z "$pr_url" ]]; then pr_url=PENDING_PULL_REQUEST; fi
           title="$(node scripts/report.mjs .collection-original .collection-results "$pr_url" "$RUNNER_TEMP/issue" "$GITHUB_RUN_ID")"
-          issue="$(gh issue list --state all --limit 100 --json number,title --jq --arg title "$title" '[.[] | select(.title == $title) | .number][0] // empty')"
+          # gh --jq does not accept jq options such as --arg, so pass values in env.
+          issue="$(TITLE="$title" gh issue list --state all --limit 100 --json number,title --jq '[.[] | select(.title == env.TITLE) | .number][0] // empty')"
           if [[ -z "$issue" ]]; then
             issue_url="$(gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue/body.md")"
             issue="${issue_url##*/}"
@@ -114,7 +115,7 @@ jobs:
           for comment in "$RUNNER_TEMP"/issue/comment-*.md; do
             [ -e "$comment" ] || continue
             marker="$(sed -n '1s/^\(<!-- vancouver-report:[^ ]* -->\).*$/\1/p' "$comment")"
-            exists="$(gh issue view "$issue" --json comments --jq --arg marker "$marker" 'any(.comments[]; .body | contains($marker))')"
+            exists="$(MARKER="$marker" gh issue view "$issue" --json comments --jq 'any(.comments[]; .body | contains(env.MARKER))')"
             if [[ "$exists" != "true" ]]; then gh issue comment "$issue" --body-file "$comment"; fi
           done
           echo "number=$issue" >> "$GITHUB_OUTPUT"

@@ -46,6 +46,46 @@ async function checkedPage(page, url) {
   }
 }
 
+// The calendar loads meetings from api.vancouver.ca. Analytics and font
+// requests can stay open, so wait only until API requests are quiet.
+async function settleCalendarApi(page, action, quietMs = 1000, timeoutMs = 60000) {
+  const context = page.context();
+  const pending = new Set();
+  const failures = [];
+  const isApi = request => new URL(request.url()).hostname === 'api.vancouver.ca';
+  const started = request => { if (isApi(request)) pending.add(request); };
+  const finished = request => pending.delete(request);
+  const failed = request => {
+    if (pending.delete(request)) failures.push(`${request.failure()?.errorText}: ${request.url()}`);
+  };
+  const responded = response => {
+    if (!isApi(response.request())) return;
+    const cfRay = response.headers()['cf-ray'];
+    logRequest(response.url(), response.status(), cfRay);
+    if (!response.ok()) failures.push(`${response.status()}: ${response.url()} (cf-ray: ${cfRay})`);
+  };
+  context.on('request', started);
+  context.on('requestfinished', finished);
+  context.on('requestfailed', failed);
+  context.on('response', responded);
+  try {
+    await action();
+    const deadline = Date.now() + timeoutMs;
+    let quietSince = Date.now();
+    while (Date.now() - quietSince < quietMs) {
+      if (Date.now() > deadline) throw new Error('Council calendar API requests did not finish');
+      if (pending.size > 0) quietSince = Date.now();
+      await page.waitForTimeout(100);
+    }
+    if (failures.length > 0) throw new Error(`Council calendar API failed: ${failures.join('; ')}`);
+  } finally {
+    context.off('request', started);
+    context.off('requestfinished', finished);
+    context.off('requestfailed', failed);
+    context.off('response', responded);
+  }
+}
+
 async function discover(page, window) {
   await checkedPage(page, calendarUrl);
   await page.getByRole('button', { name: 'By date', exact: true }).click();
@@ -54,8 +94,7 @@ async function discover(page, window) {
   await page.locator('#searchDateRange-start-input-id').press('Tab');
   await page.locator('#searchDateRange-end-input-id').fill(window.end.replaceAll('-', '/'));
   await page.locator('#searchDateRange-end-input-id').press('Tab');
-  await page.getByRole('button', { name: 'Display', exact: true }).click();
-  await page.waitForLoadState('networkidle');
+  await settleCalendarApi(page, () => page.getByRole('button', { name: 'Display', exact: true }).click());
   const meetings = new Map();
   const pages = new Set();
   for (;;) {

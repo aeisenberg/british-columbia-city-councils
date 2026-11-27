@@ -23,6 +23,7 @@ test('collector filters dates, follows pagination and links, and skips saved PDF
   const requests = new Map();
   let minutesPublished = false;
   let councilClearance = false;
+  await page.context().route('https://www.google-analytics.com/**', () => {});
   await page.context().route('https://**.vancouver.ca/**', async route => {
     const url = new URL(route.request().url());
     requests.set(url.pathname, (requests.get(url.pathname) ?? 0) + 1);
@@ -30,7 +31,10 @@ test('collector filters dates, follows pagination and links, and skips saved PDF
       councilClearance = true;
     }
     await page.context().addCookies([{ name: 'cf_clearance', value: 'x', domain: '.vancouver.ca', path: '/' }]);
-    if (url.pathname.endsWith('/agenda.pdf')) {
+    if (url.hostname === 'api.vancouver.ca') {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      await route.fulfill({ contentType: 'application/json', body: '[]', headers: { 'access-control-allow-origin': '*' } });
+    } else if (url.pathname.endsWith('/agenda.pdf')) {
       await route.fulfill({ contentType: 'application/pdf', body: agendaPdf });
     } else if (url.pathname.endsWith('/minutes.pdf')) {
       await route.fulfill({ contentType: 'application/pdf', body: minutesPdf });
@@ -39,11 +43,16 @@ test('collector filters dates, follows pagination and links, and skips saved PDF
             <button>By date</button>
             <input id="searchDateRange-start-input-id">
             <input id="searchDateRange-end-input-id">
-            <button onclick="show(0)">Display</button>
+            <button onclick="load()">Display</button>
             <table><tbody></tbody></table>
             <button title="Go to the next page" aria-disabled="false" onclick="show(1)">Next</button>
             <script>
               const urls = ${JSON.stringify(urls)};
+              function load() {
+                fetch('https://www.google-analytics.com/g/collect', { method: 'POST' }).catch(() => {});
+                fetch('https://api.vancouver.ca/App/CouncilMeetings/CouncilMeetings.API/api/CouncilMeetings?type=bydate')
+                  .then(() => show(0));
+              }
               function show(i) {
                 if (document.querySelector('input').value !== '2026/11/13' ||
                     document.querySelectorAll('input')[1].value !== '2026/12/11') throw Error('Wrong window');

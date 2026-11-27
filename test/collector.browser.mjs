@@ -124,6 +124,8 @@ test('collector visits and processes every meeting in the date window', async t 
   // The first meeting's PDF succeeds on the third fetch; the second's never does.
   const fetches = new Map();
   const blockedFetches = { '/20261114/documents/agenda.pdf': 2, '/20261118/documents/agenda.pdf': Infinity };
+  // The third meeting page passes a challenge on reload; the fifth stays blocked.
+  const challenges = { [urls[2]]: 1, [urls[4]]: Infinity };
   await page.context().route('https://**.vancouver.ca/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('.pdf')) {
@@ -145,20 +147,33 @@ test('collector visits and processes every meeting in the date window', async t 
             <button title="Go to the next page" aria-disabled="true">Next</button>` });
     } else {
       visited.push(url.href);
-      await route.fulfill({ contentType: 'text/html', body: '<a href="documents/agenda.pdf">Download the agenda</a>' });
+      const visits = visited.filter(href => href === url.href).length;
+      if (visits <= (challenges[url.href] ?? 0)) {
+        await route.fulfill({ status: 403, contentType: 'text/html', headers: { 'cf-ray': `page-${visits}` }, body: `
+            <title>Just a moment...</title>
+            <script>${challenges[url.href] === Infinity ? '' : 'setTimeout(() => location.reload(), 50)'}</script>` });
+      } else {
+        await route.fulfill({ contentType: 'text/html', body: '<a href="documents/agenda.pdf">Download the agenda</a>' });
+      }
     }
   });
-  const first = await collect(root, '2026-11-27', page, { pdfRetryDelayMs: 10 });
+  const options = { retryDelayMs: 10, challengeTimeoutMs: 500 };
+  const first = await collect(root, '2026-11-27', page, options);
   assert.deepEqual([...new Set(visited)], urls);
+  assert.equal(visited.filter(href => href === urls[2]).length, 2);
+  assert.equal(visited.filter(href => href === urls[4]).length, 3);
   assert.deepEqual(first.pending.map(item => item.source),
-    urls.filter(url => !url.includes('20261118')).map(url => `sources/${url.match(/\/([^/]+)ag\.htm$/)[1]}-agenda.txt`));
+    urls.filter(url => !/20261118|20261208/.test(url)).map(url => `sources/${url.match(/\/([^/]+)ag\.htm$/)[1]}-agenda.txt`));
   assert.equal(fetches.get('/20261114/documents/agenda.pdf'), 3);
   assert.equal(fetches.get('/20261118/documents/agenda.pdf'), 3);
   assert.deepEqual(first.unavailable.filter(item => item.kind === 'agenda'), [{
     meeting: urls[1], kind: 'agenda', reason: 'Cloudflare returned 403 three times (cf-ray: ray-3)',
+  }, {
+    meeting: urls[4], kind: 'agenda', reason: 'Cloudflare returned 403 three times (cf-ray: page-3)',
   }]);
   blockedFetches['/20261118/documents/agenda.pdf'] = 0;
-  const retried = await collect(root, '2026-11-27', page, { pdfRetryDelayMs: 10 });
+  challenges[urls[4]] = 0;
+  const retried = await collect(root, '2026-11-27', page, options);
   // Earlier PDFs are not downloaded again; their JSON output is still pending.
   assert.deepEqual(retried.pending.map(item => item.source),
     urls.map(url => `sources/${url.match(/\/([^/]+)ag\.htm$/)[1]}-agenda.txt`));
@@ -174,7 +189,7 @@ test('collector fails on HTTP errors and Cloudflare challenge pages', async t =>
   });
   t.after(() => browser.close());
   for (const response of [
-    { status: 403, title: 'Forbidden', expected: /returned 403/ },
+    { status: 403, title: 'Forbidden', expected: /returned 403 three times/ },
     { status: 200, title: 'Just a moment...', expected: /Cloudflare blocked/ },
   ]) {
     const context = await browser.newContext();
@@ -186,7 +201,8 @@ test('collector fails on HTTP errors and Cloudflare challenge pages', async t =>
     }));
     const root = await mkdtemp(path.join(os.tmpdir(), 'council-blocked-'));
     t.after(() => rm(root, { recursive: true, force: true }));
-    await assert.rejects(collect(root, '2026-11-27', page), response.expected);
+    await assert.rejects(collect(root, '2026-11-27', page, { retryDelayMs: 10, challengeTimeoutMs: 100 }),
+      response.expected);
     await context.close();
   }
 });

@@ -28,21 +28,59 @@ async function dropClearance(page) {
   await page.context().clearCookies({ name: 'cf_clearance' });
 }
 
-async function checkedPage(page, url) {
-  await dropClearance(page);
-  const response = await page.goto(councilUrl(url), {
-    waitUntil: 'domcontentloaded', timeout: 60000, referer: calendarUrl,
-  });
-  const cfRay = response?.headers()['cf-ray'];
-  logRequest(url, response?.status(), cfRay);
-  const title = await page.title();
-  if (!response?.ok()) {
-    throw new Error(`Council page returned ${response?.status()}: ${url} (title: ${title}; cf-ray: ${cfRay})`);
+const challengeTitle = /just a moment/i;
+
+// Cloudflare's JavaScript challenge page reloads the requested page after the
+// browser passes it. Return the last main-frame response.
+async function awaitChallenge(page, response, timeoutMs) {
+  let last = response;
+  const navigated = next => {
+    if (next.request().isNavigationRequest() && next.frame() === page.mainFrame()) last = next;
+  };
+  page.on('response', navigated);
+  try {
+    await page.waitForFunction(pattern => !new RegExp(pattern, 'i').test(document.title),
+      challengeTitle.source, { timeout: timeoutMs });
+    await page.waitForLoadState('domcontentloaded');
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+  } finally {
+    page.off('response', navigated);
   }
-  // Reject redirects away from the allow-listed council hosts.
-  councilUrl(page.url());
-  if (/attention required|just a moment/i.test(title)) {
-    throw new Error(`Cloudflare blocked ${url} (title: ${title}; cf-ray: ${cfRay})`);
+  return last;
+}
+
+// Return null when the page loads, or { cfRay } when Cloudflare returns 403
+// on all three requests.
+async function checkedPage(page, url, { retryDelayMs, challengeTimeoutMs }) {
+  for (let attempt = 1; ; attempt++) {
+    await dropClearance(page);
+    let response = await page.goto(councilUrl(url), {
+      waitUntil: 'domcontentloaded', timeout: 60000, referer: calendarUrl,
+    });
+    if (challengeTitle.test(await page.title())) {
+      logRequest(url, `${response?.status()} challenge; waiting up to ${challengeTimeoutMs} ms`,
+        response?.headers()['cf-ray']);
+      response = await awaitChallenge(page, response, challengeTimeoutMs);
+    }
+    const cfRay = response?.headers()['cf-ray'];
+    logRequest(url, response?.status(), cfRay);
+    const title = await page.title();
+    if (response?.status() === 403) {
+      if (attempt === 3) return { cfRay };
+      logRequest(url, `403 attempt ${attempt}; retrying in ${retryDelayMs} ms`, cfRay);
+      await page.waitForTimeout(retryDelayMs);
+      continue;
+    }
+    if (!response?.ok()) {
+      throw new Error(`Council page returned ${response?.status()}: ${url} (title: ${title}; cf-ray: ${cfRay})`);
+    }
+    // Reject redirects away from the allow-listed council hosts.
+    councilUrl(page.url());
+    if (/attention required/i.test(title) || challengeTitle.test(title)) {
+      throw new Error(`Cloudflare blocked ${url} (title: ${title}; cf-ray: ${cfRay})`);
+    }
+    return null;
   }
 }
 
@@ -86,8 +124,9 @@ async function settleCalendarApi(page, action, quietMs = 1000, timeoutMs = 60000
   }
 }
 
-async function discover(page, window) {
-  await checkedPage(page, calendarUrl);
+async function discover(page, window, options) {
+  const blocked = await checkedPage(page, calendarUrl, options);
+  if (blocked) throw new Error(`Cloudflare returned 403 three times: ${calendarUrl} (cf-ray: ${blocked.cfRay})`);
   await page.getByRole('button', { name: 'By date', exact: true }).click();
   // The calendar expects YYYY/MM/DD and commits each date on Tab.
   await page.locator('#searchDateRange-start-input-id').fill(window.start.replaceAll('-', '/'));
@@ -175,7 +214,8 @@ async function pdfText(bytes) {
   }
 }
 
-export async function collect(root, today = vancouverToday(), suppliedPage, { pdfRetryDelayMs = 10000 } = {}) {
+export async function collect(root, today = vancouverToday(), suppliedPage, { retryDelayMs = 10000, challengeTimeoutMs = 30000 } = {}) {
+  const options = { retryDelayMs, challengeTimeoutMs };
   const window = dateWindow(today);
   await mkdir(path.join(root, 'sources'), { recursive: true });
   await mkdir(path.join(root, 'vancoouver'), { recursive: true });
@@ -189,7 +229,7 @@ export async function collect(root, today = vancouverToday(), suppliedPage, { pd
   const unavailable = [];
   try {
     const page = suppliedPage ?? await (await browser.newContext()).newPage();
-    const meetings = await discover(page, window);
+    const meetings = await discover(page, window, options);
     for (const meeting of meetings) {
       const directory = path.join(root, meeting.directory);
       await mkdir(directory, { recursive: true });
@@ -198,7 +238,13 @@ export async function collect(root, today = vancouverToday(), suppliedPage, { pd
         ? JSON.parse(await readFile(metadataFile, 'utf8'))
         : { meetingUrl: meeting.url, documents: {} };
       if (metadata.meetingUrl !== meeting.url) throw new Error(`Meeting ID collision: ${directory}`);
-      let meetingPageLoaded = false;
+      let meetingPage;
+      // Load the meeting page at most once. Return { cfRay } if it is blocked.
+      const loadMeeting = async () => {
+        meetingPage ??= { blocked: await checkedPage(page, meeting.url, options) };
+        return meetingPage.blocked;
+      };
+      const blockedReason = cfRay => `Cloudflare returned 403 three times (cf-ray: ${cfRay})`;
       // Keep both document types eligible on past meetings. This recovers
       // agendas first discovered after the meeting and retries late minutes.
       for (const kind of ['agenda', ...(meeting.date <= today ? ['minutes'] : [])]) {
@@ -206,8 +252,11 @@ export async function collect(root, today = vancouverToday(), suppliedPage, { pd
         const json = path.join(directory, `${kind}.json`);
         const source = `sources/${meeting.id}-${kind}.txt`;
         if (!await exists(pdf)) {
-          if (!meetingPageLoaded) await checkedPage(page, meeting.url);
-          meetingPageLoaded = true;
+          const pageBlocked = await loadMeeting();
+          if (pageBlocked) {
+            unavailable.push({ meeting: meeting.url, kind, reason: blockedReason(pageBlocked.cfRay) });
+            continue;
+          }
           const link = page.getByRole('link', {
             name: kind === 'minutes' ? /read the minutes/i : /download the agenda/i,
           }).first();
@@ -215,11 +264,11 @@ export async function collect(root, today = vancouverToday(), suppliedPage, { pd
             unavailable.push({ meeting: meeting.url, kind, reason: 'Link not yet published' });
             continue;
           }
-          const downloaded = await clickPdf(page, link, pdfRetryDelayMs);
+          const downloaded = await clickPdf(page, link, retryDelayMs);
           if (downloaded.blocked !== undefined) {
             // No PDF is saved, so the next run requests it again.
             unavailable.push({
-              meeting: meeting.url, kind, reason: `Cloudflare returned 403 three times (cf-ray: ${downloaded.blocked})`,
+              meeting: meeting.url, kind, reason: blockedReason(downloaded.blocked),
             });
             continue;
           }
@@ -234,8 +283,12 @@ export async function collect(root, today = vancouverToday(), suppliedPage, { pd
           requirePdf(bytes, pdf);
           let text = await pdfText(bytes);
           if (kind === 'agenda') {
-            if (!meetingPageLoaded) await checkedPage(page, meeting.url);
-            meetingPageLoaded = true;
+            const pageBlocked = await loadMeeting();
+            if (pageBlocked) {
+              // The saved PDF stays; the next run builds this source text.
+              unavailable.push({ meeting: meeting.url, kind, reason: blockedReason(pageBlocked.cfRay) });
+              continue;
+            }
             const links = await page.locator('a[href]').evaluateAll(elements => elements.map(a => ({
               text: a.textContent.trim(), url: a.href,
             })));

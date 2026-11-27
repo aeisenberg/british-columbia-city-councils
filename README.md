@@ -75,17 +75,19 @@ Both vancouver.ca hosts set a `cf_clearance` cookie, and Cloudflare blocks
 council.vancouver.ca requests that send it. The collector deletes this cookie
 before each council page and PDF request.
 Cloudflare can still block pages or PDFs. On hosted runners, it has blocked a
-PDF a few seconds after it allowed another one. When a PDF fetch returns 403,
+PDF a few seconds after it allowed another one. When a page shows the
+"Just a moment..." challenge, the collector waits up to 30 seconds for the
+browser to pass it and load the page. When a meeting page or PDF returns 403,
 the collector waits 10 seconds and tries again, up to three requests in total.
-If all three fail, the collector records the document in the manifest's
-`unavailable` list and continues. It does not save that PDF, so the next run
-requests it again. The collector logs request status and
+If all three fail, the collector records the documents in the manifest's
+`unavailable` list and continues with the next document or meeting. It does
+not save a blocked PDF, so the next run requests it again. If the calendar
+page is blocked, or a page shows a block without a 403, the run fails and
+does not publish an incomplete archive. The collector logs request status and
 `cf-ray` IDs, including separate PDF popup and fetch responses with redirect
-chains. These diagnostics omit cookies and authorization headers. A block
-error includes the page title and fails the run; it does not publish an
-incomplete archive. The collector does not bypass challenges or copy browser
-cookies. It saves each agenda once and does not refresh revisions or speaker
-counts.
+chains. These diagnostics omit cookies and authorization headers. The
+collector does not solve challenges itself or copy browser cookies. It saves
+each agenda once and does not refresh revisions or speaker counts.
 
 ### Local commands
 

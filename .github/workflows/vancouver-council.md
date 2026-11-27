@@ -23,7 +23,9 @@ safe-outputs:
   create-issue: false
 jobs:
   collect:
-    runs-on: ubuntu-latest
+    # Only this job contacts vancouver.ca. Cloudflare blocks council PDFs from
+    # hosted Linux runners but allows them from macOS runners.
+    runs-on: macos-latest
     outputs:
       has_documents: ${{ steps.download.outputs.has_documents }}
     permissions:
@@ -46,7 +48,7 @@ jobs:
         run: bash scripts/archive.sh restore .collection
       - name: Find and download documents with Playwright
         id: download
-        run: xvfb-run --auto-servernum node scripts/collect.mjs .collection
+        run: node scripts/collect.mjs .collection
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: council-sources

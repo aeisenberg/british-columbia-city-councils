@@ -66,9 +66,11 @@ runs unit and browser tests on pushes and pull requests.
    workflow's GitHub Actions token to push to `automation/vancouver-council`.
    Pull requests that this token opens do not start other workflows.
 
-The collector runs Chromium with a visible window under Xvfb, a virtual display
-server, on the Actions runner. Cloudflare blocks headless Chromium, so a
-visible window is the default; set `HEADLESS=1` only for offline tests.
+The collector job runs on a macOS runner because Cloudflare blocks council PDFs
+from hosted Linux runners. The other jobs run on Linux and do not contact
+vancouver.ca. The collector runs Chromium with a visible window. Cloudflare
+blocks headless Chromium, so a visible window is the default; set `HEADLESS=1`
+only for offline tests.
 Both vancouver.ca hosts set a `cf_clearance` cookie, and Cloudflare blocks
 council.vancouver.ca requests that send it. The collector deletes this cookie
 before each council page and PDF request.

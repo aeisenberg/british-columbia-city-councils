@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Vancouver meeting document sources",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["meetingUrl", "documents"],
+  "definitions": {
+    "councilUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://(council|app)\\.vancouver\\.ca/"
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "downloadedOn", "sha256"],
+      "properties": {
+        "url": { "$ref": "#/definitions/councilUrl" },
+        "downloadedOn": { "type": "string", "format": "date" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "properties": {
+    "meetingUrl": { "$ref": "#/definitions/councilUrl" },
+    "documents": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agenda": { "$ref": "#/definitions/document" },
+        "minutes": { "$ref": "#/definitions/document" }
+      }
+    }
+  }
+}

@@ -64,8 +64,8 @@ valid only if the source contains no numbered items or recorded votes. If PDF
 text is incomplete or ambiguous in a way these nullable fields cannot represent,
 stop and report the problem. Do not write an empty result that looks like success.
 
-Run `node scripts/validate.mjs <collection-directory>` after extraction. Fix
-schema errors by checking the source. The validator checks structure and
-consistency. It does not prove that every item was extracted, so check
-completeness separately.
+The workflow runs validation after extraction. Do not run shell commands or
+the validator; report when the output may be incomplete or invalid. The
+validator checks structure and consistency, but does not prove that every item
+was extracted, so check completeness separately.
 Never change PDFs, provenance, existing JSON, scripts, schemas, or the manifest.

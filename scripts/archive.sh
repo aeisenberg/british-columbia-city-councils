@@ -26,14 +26,14 @@ source_ref() {
 }
 
 if [[ "$mode" == "restore" ]]; then
-  mkdir -p "$destination/vancoouver"
+  mkdir -p "$destination/vancouver"
   source_ref="$(source_ref "$(open_pr)")"
   sha="$(remote_sha "$source_ref")"
   tree=""
   if [[ -n "$sha" ]]; then
     git fetch --quiet --no-tags --depth=1 origin "$source_ref"
-    tree="$(git rev-parse --verify --quiet FETCH_HEAD:vancoouver || true)"
-    if [[ -n "$tree" ]]; then git archive FETCH_HEAD vancoouver | tar -x -C "$destination"; fi
+    tree="$(git rev-parse --verify --quiet FETCH_HEAD:vancouver || true)"
+    if [[ -n "$tree" ]]; then git archive FETCH_HEAD vancouver | tar -x -C "$destination"; fi
   fi
   # Store the selected ref, commit, and archive tree to detect stale collection.
   printf '%s\n%s\n%s\n' "$source_ref" "$sha" "$tree" > "$destination/archive-revision"
@@ -55,7 +55,7 @@ elif [[ "$mode" == "publish" ]]; then
   if [[ -n "$source_sha" ]]; then
     git -C "$work" fetch --quiet --no-tags --depth=1 origin "$source_ref"
     git -C "$work" checkout --quiet -b "$branch" FETCH_HEAD
-    tree="$(git -C "$work" rev-parse --verify --quiet "HEAD:vancoouver" || true)"
+    tree="$(git -C "$work" rev-parse --verify --quiet "HEAD:vancouver" || true)"
   else
     git -C "$work" checkout --quiet --orphan "$branch"
     tree=""
@@ -66,9 +66,9 @@ elif [[ "$mode" == "publish" ]]; then
     echo "Archive changed since collection; retry collection before publishing." >&2
     exit 1
   fi
-  rm -rf "$work/vancoouver"
-  cp -R "$destination/vancoouver" "$work/"
-  git -C "$work" add -A vancoouver
+  rm -rf "$work/vancouver"
+  cp -R "$destination/vancouver" "$work/"
+  git -C "$work" add -A vancouver
   changed=false
   if ! git -C "$work" diff --cached --quiet; then
     changed=true

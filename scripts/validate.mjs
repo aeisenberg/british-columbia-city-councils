@@ -45,11 +45,11 @@ export async function archiveFiles(root, relative = '') {
 }
 
 export async function validateArchive(root, { complete = true } = {}) {
-  const files = (await archiveFiles(path.join(root, 'vancoouver')))
-    .map(file => `vancoouver/${file}`);
+  const files = (await archiveFiles(path.join(root, 'vancouver')))
+    .map(file => `vancouver/${file}`);
   const directories = new Map();
   for (const file of files) {
-    if (!/^vancoouver\/\d{4}-\d{2}-\d{2}\/[a-z0-9_-]+\/(agenda\.pdf|minutes\.pdf|agenda\.json|minutes\.json|sources\.json)$/.test(file)) {
+    if (!/^vancouver\/\d{4}-\d{2}-\d{2}\/[a-z0-9_-]+\/(agenda\.pdf|minutes\.pdf|agenda\.json|minutes\.json|sources\.json)$/.test(file)) {
       throw new Error(`Unexpected archive path: ${file}`);
     }
     const directory = path.posix.dirname(file);
@@ -87,22 +87,22 @@ export async function validateArchive(root, { complete = true } = {}) {
 export async function validateResults(original, results) {
   const manifest = JSON.parse(await readFile(path.join(original, 'manifest.json'), 'utf8'));
   const allowed = new Set(manifest.pending.map(item => item.output));
-  const before = new Set(await archiveFiles(path.join(original, 'vancoouver')));
-  const after = new Set(await archiveFiles(path.join(results, 'vancoouver')));
+  const before = new Set(await archiveFiles(path.join(original, 'vancouver')));
+  const after = new Set(await archiveFiles(path.join(results, 'vancouver')));
   for (const file of before) {
     if (!after.has(file)) throw new Error(`Existing file was removed: ${file}`);
-    if (!(await readFile(path.join(original, 'vancoouver', file))).equals(
-      await readFile(path.join(results, 'vancoouver', file)))) {
+    if (!(await readFile(path.join(original, 'vancouver', file))).equals(
+      await readFile(path.join(results, 'vancouver', file)))) {
       throw new Error(`Downloaded or existing file was changed: ${file}`);
     }
   }
   for (const file of after) {
-    if (!before.has(file) && !allowed.has(`vancoouver/${file}`)) {
+    if (!before.has(file) && !allowed.has(`vancouver/${file}`)) {
       throw new Error(`Unexpected new file: ${file}`);
     }
   }
   for (const file of allowed) {
-    if (!after.has(file.slice('vancoouver/'.length))) throw new Error(`Missing extracted JSON: ${file}`);
+    if (!after.has(file.slice('vancouver/'.length))) throw new Error(`Missing extracted JSON: ${file}`);
   }
   await validateArchive(results);
 }

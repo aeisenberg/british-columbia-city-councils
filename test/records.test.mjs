@@ -22,6 +22,7 @@ test('meeting IDs avoid collisions and council URLs reject foreign origins', () 
   const window = dateWindow('2026-11-27');
   const regular = meetingFromLink('https://council.vancouver.ca/20261118/regu20261118ag.htm', window);
   const committee = meetingFromLink('https://council.vancouver.ca/20261118/cfsc20261118ag.htm', window);
+  assert.equal(regular.directory, 'vancouver/2026-11-18/regu20261118');
   assert.notEqual(regular.directory, committee.directory);
   assert.throws(() => councilUrl('https://council.vancouver.ca.example.com/file'), /Unsupported/);
   assert.throws(() => councilUrl('http://council.vancouver.ca/file'), /Unsupported/);
@@ -53,7 +54,7 @@ test('minutes schema distinguishes unanimous, individual and unreported votes', 
 });
 
 async function fixture(root, includeJson = true) {
-  const directory = 'vancoouver/2026-11-18/cfsc20261118';
+  const directory = 'vancouver/2026-11-18/cfsc20261118';
   await mkdir(path.join(root, directory), { recursive: true });
   const pdf = Buffer.from('%PDF-1.4\nTest PDF fixture');
   await writeFile(path.join(root, directory, 'agenda.pdf'), pdf);
@@ -115,7 +116,7 @@ test('publication accepts only expected new JSON and keeps original bytes', asyn
   const original = path.join(root, 'original');
   const results = path.join(root, 'results');
   const { output, items, directory } = await fixture(original, false);
-  await cp(path.join(original, 'vancoouver'), path.join(results, 'vancoouver'), { recursive: true });
+  await cp(path.join(original, 'vancouver'), path.join(results, 'vancouver'), { recursive: true });
   await assert.rejects(validateResults(original, results), /Missing extracted/);
   await writeFile(path.join(results, output), JSON.stringify(items));
   await validateResults(original, results);
@@ -125,7 +126,7 @@ test('publication accepts only expected new JSON and keeps original bytes', asyn
   await rm(unexpected);
   await rm(path.join(results, directory, 'agenda.pdf'));
   await assert.rejects(validateResults(original, results), /Existing file was removed/);
-  await cp(path.join(original, 'vancoouver'), path.join(results, 'vancoouver'), { recursive: true, force: true });
+  await cp(path.join(original, 'vancouver'), path.join(results, 'vancouver'), { recursive: true, force: true });
   await writeFile(path.join(results, directory, 'sources.json'), '{}');
   await assert.rejects(validateResults(original, results), /was changed/);
 });
@@ -216,14 +217,14 @@ exit 1
   await fixture(first);
   assert.match(run('publish', first, path.join(first, 'archive-revision')), /pull\/1/);
   git('fetch', '--quiet', 'origin', 'main', 'automation/vancouver-council');
-  assert.throws(() => git('cat-file', '-e', 'origin/main:vancoouver'));
-  git('cat-file', '-e', 'origin/automation/vancouver-council:vancoouver/2026-11-18/cfsc20261118/agenda.json');
+  assert.throws(() => git('cat-file', '-e', 'origin/main:vancouver'));
+  git('cat-file', '-e', 'origin/automation/vancouver-council:vancouver/2026-11-18/cfsc20261118/agenda.json');
   // While the pull request is open, restore reads its branch, not main.
   const second = path.join(root, 'second');
   run('restore', second);
   assert.equal((await readFile(path.join(second, 'archive-revision'), 'utf8')).split('\n')[0], 'automation/vancouver-council');
   await validateArchive(second);
-  await writeFile(path.join(second, 'vancoouver/2026-11-18/cfsc20261118/extra.json'), '[]');
+  await writeFile(path.join(second, 'vancouver/2026-11-18/cfsc20261118/extra.json'), '[]');
   run('publish', second, path.join(second, 'archive-revision'));
   assert.equal((await readFile(path.join(root, 'created'), 'utf8')).trim(), 'created');
   assert.throws(() => run('publish', second, path.join(second, 'archive-revision')), /Archive changed/);
@@ -249,9 +250,9 @@ exit 1
   // An archive change on the default branch after restore makes this collection stale.
   git('fetch', 'origin', 'main');
   git('checkout', '-B', 'main', 'origin/main');
-  await mkdir(path.join(checkout, 'vancoouver/2026-11-19/default-change'), { recursive: true });
-  await writeFile(path.join(checkout, 'vancoouver/2026-11-19/default-change/marker'), 'new');
-  git('add', 'vancoouver/2026-11-19/default-change/marker');
+  await mkdir(path.join(checkout, 'vancouver/2026-11-19/default-change'), { recursive: true });
+  await writeFile(path.join(checkout, 'vancouver/2026-11-19/default-change/marker'), 'new');
+  git('add', 'vancouver/2026-11-19/default-change/marker');
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '--quiet', '-m', 'default archive change');
   git('push', 'origin', 'main');
   assert.throws(() => run('publish', fourth, path.join(fourth, 'archive-revision')), /Archive changed/);

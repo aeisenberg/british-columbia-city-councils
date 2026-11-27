@@ -218,7 +218,7 @@ export async function collect(root, today = vancouverToday(), suppliedPage, { re
   const options = { retryDelayMs, challengeTimeoutMs };
   const window = dateWindow(today);
   await mkdir(path.join(root, 'sources'), { recursive: true });
-  await mkdir(path.join(root, 'vancoouver'), { recursive: true });
+  await mkdir(path.join(root, 'vancouver'), { recursive: true });
   await validateArchive(root, { complete: false });
   const browser = suppliedPage ? null : await chromium.launch({
     // Cloudflare blocks headless Chromium, so a visible window is the default.
@@ -315,7 +315,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   await collect(root, process.argv[3]);
   if (process.env.GITHUB_OUTPUT) {
     // The agent's result upload requires at least one archive file.
-    const hasDocuments = (await archiveFiles(path.join(root, 'vancoouver'))).length > 0;
+    const hasDocuments = (await archiveFiles(path.join(root, 'vancouver'))).length > 0;
     await appendFile(process.env.GITHUB_OUTPUT, `has_documents=${hasDocuments}\n`);
   }
 }

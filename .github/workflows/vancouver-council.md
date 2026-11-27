@@ -33,7 +33,7 @@ jobs:
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
           cache: npm
@@ -49,10 +49,12 @@ jobs:
       - name: Find and download documents with Playwright
         id: download
         run: node scripts/collect.mjs .collection
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: council-sources
           path: .collection/
+          # Without this, upload-artifact skips the .collection directory itself.
+          include-hidden-files: true
           if-no-files-found: error
   agent:
     needs: [collect]
@@ -70,17 +72,17 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
           cache: npm
       - name: Install validation dependencies
         run: npm ci --no-audit --no-fund
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: council-sources
           path: .collection-original
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: council-results
           path: .collection-results/vancoouver
@@ -142,12 +144,12 @@ jobs:
           ' "$RUNNER_TEMP/issue/body.md" "$PR_URL"
           gh issue edit "$ISSUE_NUMBER" --body-file "$RUNNER_TEMP/issue/body.md"
 steps:
-  - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+  - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
     with:
       node-version: "22"
   - name: Install validation dependencies
     run: npm ci --no-audit --no-fund
-  - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+  - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
     with:
       name: council-sources
       path: /tmp/gh-aw/agent/collection
@@ -155,7 +157,7 @@ post-steps:
   - name: Validate extraction
     if: success()
     run: node scripts/validate.mjs /tmp/gh-aw/agent/collection
-  - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+  - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
     if: success()
     with:
       name: council-results

@@ -1,0 +1,68 @@
+[
+  {"description": "Matters Adopted on Consent: THAT the Committee adopt Reports 4 and 5 on consent (Report 4 by the required majority; Vote Nos. 12047 and 12048).", "movedBy": "Councillor Yi-Kieran", "secondedBy": "Councillor Klassen", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Report 1: Single Room Occupancy (SRO) Upgrading Grants and SRA By-Law Demolition Permit for 25 East Hastings (Dodson Rooms), recommendations A to F to Council; A to D by the required majority (Vote No. 12038).", "movedBy": "Councillor Reilly", "secondedBy": "Councillor Maloney", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Report 2: 2026 Cultural Grants (Equity and Accessibility, Indigenous, Vancouver Book Award), recommendations A to F to Council; A to E by the required majority (Vote No. 12039).", "movedBy": "Councillor Klassen", "secondedBy": "Councillor Burns", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Report 3: 2026 Community Services and Other Grants, recommendations A to I to Council; A to F by the required majority (Vote No. 12040).", "movedBy": "Councillor Maloney", "secondedBy": "Councillor Klassen", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 1 (A Lobbyist Registry for Vancouver): Amendment that subclause B(b.iii) be deleted (Vote No. 12041).", "movedBy": "Councillor Singh", "secondedBy": "Councillor Yi-Kieran", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 1 (A Lobbyist Registry for Vancouver): Amendment adding clause D, a staff report back two years after the registry launches on effectiveness and options to strengthen it (Vote No. 12042).", "movedBy": "Councillor Yi-Kieran", "secondedBy": "Councillor Leslie", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 1 (A Lobbyist Registry for Vancouver): Amendment deleting the words \"based on the Surrey model\" from clause B (Vote No. 12043).", "movedBy": "Councillor Maloney", "secondedBy": "Councillor Reilly", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 1 (A Lobbyist Registry for Vancouver): Motion as amended (Vote No. 12044).", "movedBy": "Councillor Reilly", "secondedBy": "Councillor Klassen", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 2 (Ending the Pools Reservation System): Referral of the motion to the Vancouver Parks Board for further consultation (Vote No. 12045). Lost.", "movedBy": "Councillor Singh", "secondedBy": "Councillor Reilly", "passed": false, "voting": {"mode": "individual", "votes": [
+    {"person": "Councillor Burns", "vote": "against"},
+    {"person": "Councillor Dumont", "vote": "against"},
+    {"person": "Councillor Klassen", "vote": "against"},
+    {"person": "Councillor Maloney", "vote": "against"},
+    {"person": "Councillor Reilly", "vote": "against"},
+    {"person": "Mayor Fry", "vote": "against"},
+    {"person": "Councillor Leslie", "vote": "for"},
+    {"person": "Councillor Orr", "vote": "for"},
+    {"person": "Councillor Singh", "vote": "for"},
+    {"person": "Councillor Yi-Kieran", "vote": "for"}
+  ]}},
+  {"description": "Council Members' Motion 2 (Ending the Pools Reservation System): Main motion (Vote No. 12046). Lost.", "movedBy": "Councillor Klassen", "secondedBy": "Councillor Singh", "passed": false, "voting": {"mode": "individual", "votes": [
+    {"person": "Councillor Burns", "vote": "against"},
+    {"person": "Councillor Dumont", "vote": "against"},
+    {"person": "Councillor Leslie", "vote": "against"},
+    {"person": "Councillor Maloney", "vote": "against"},
+    {"person": "Councillor Orr", "vote": "against"},
+    {"person": "Councillor Reilly", "vote": "against"},
+    {"person": "Councillor Yi-Kieran", "vote": "against"},
+    {"person": "Mayor Fry", "vote": "against"},
+    {"person": "Councillor Singh", "vote": "absent"},
+    {"person": "Councillor Klassen", "vote": "for"}
+  ]}},
+  {"description": "Council Members' Motion 3 (Tripling the Empty Homes Tax and Strengthening Protections): Amendment striking Clause A and Clauses D and E to maintain the 3% rate and retain the vacant new inventory exemption (Vote No. 12049). Lost.", "movedBy": "Councillor Klassen", "secondedBy": "Councillor Maloney", "passed": false, "voting": {"mode": "individual", "votes": [
+    {"person": "Councillor Burns", "vote": "against"},
+    {"person": "Councillor Dumont", "vote": "against"},
+    {"person": "Councillor Leslie", "vote": "against"},
+    {"person": "Councillor Maloney", "vote": "against"},
+    {"person": "Councillor Orr", "vote": "against"},
+    {"person": "Councillor Reilly", "vote": "against"},
+    {"person": "Councillor Singh", "vote": "against"},
+    {"person": "Councillor Yi-Kieran", "vote": "against"},
+    {"person": "Mayor Fry", "vote": "against"},
+    {"person": "Councillor Klassen", "vote": "for"}
+  ]}},
+  {"description": "Council Members' Motion 3 (Tripling the Empty Homes Tax and Strengthening Protections): Referral to staff for analysis and recommendations, with a report back by the end of Q1 2027 (Vote No. 12050). Carried.", "movedBy": "Councillor Dumont", "secondedBy": "Councillor Reilly", "passed": true, "voting": {"mode": "individual", "votes": [
+    {"person": "Councillor Leslie", "vote": "against"},
+    {"person": "Councillor Orr", "vote": "against"},
+    {"person": "Councillor Singh", "vote": "against"},
+    {"person": "Councillor Yi-Kieran", "vote": "against"}
+  ]}},
+  {"description": "Council Members' Motion 4 (Safe Crossing for the Sunset Seniors Centre): Main motion (Vote No. 12051).", "movedBy": "Councillor Singh", "secondedBy": "Councillor Yi-Kieran", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 5 (Renewed Renters' Office for Vancouver Residents): Amendment to the amendment adding the words \"Include separately the cost to\" to the beginning of the amendment on tracking rents (Vote No. 12052).", "movedBy": "Councillor Burns", "secondedBy": "Councillor Dumont", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 5 (Renewed Renters' Office for Vancouver Residents): Amendment adding to Clause B under Data, Monitoring and Transparency a requirement to track rents at the unit level, as amended (Vote No. 12053).", "movedBy": "Councillor Singh", "secondedBy": "Councillor Leslie", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 5 (Renewed Renters' Office for Vancouver Residents): Amendment adding to the end of Clause A options for the Renter's Office to lead enforcement of rental housing standards (Vote No. 12054).", "movedBy": "Councillor Yi-Kieran", "secondedBy": "Councillor Singh", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 5 (Renewed Renters' Office for Vancouver Residents): Amendment adding emergency repairs to Clause B under Enforcement and adding clauses C and D on proactive Standards of Maintenance By-Law enforcement and policy options (Vote No. 12055).", "movedBy": "Councillor Leslie", "secondedBy": "Councillor Dumont", "passed": true, "voting": {"mode": "individual", "votes": [
+    {"person": "Councillor Klassen", "vote": "against"},
+    {"person": "Councillor Reilly", "vote": "against"},
+    {"person": "Mayor Fry", "vote": "absent"}
+  ]}},
+  {"description": "Council Members' Motion 5 (Renewed Renters' Office for Vancouver Residents): Motion as amended (Vote No. 12056).", "movedBy": "Councillor Reilly", "secondedBy": "Councillor Burns", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Procedural motion before Motion 6: THAT under section 2.8(b) of the Procedure By-law, Council extend the meeting to 5.30 pm and then take a 45 minute dinner break, resuming at 6.15 pm. Carried by the required majority.", "movedBy": "Councillor Maloney", "secondedBy": "Councillor Klassen", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 6 (Accelerating Vancouver's Journey Towards a Safe, Convenient, Connected and Complete Active Transportation Network): Amendment adding to Clause E direction to work with affected businesses to minimize construction-related disruption (Vote No. 12057).", "movedBy": "Councillor Klassen", "secondedBy": "Councillor Maloney", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council Members' Motion 6 (Accelerating Vancouver's Journey Towards a Safe, Convenient, Connected and Complete Active Transportation Network): Motion as amended (Vote No. 12058).", "movedBy": "Councillor Maloney", "secondedBy": "Councillor Yi-Kieran", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Committee adjournment: THAT the meeting be adjourned.", "movedBy": "Councillor Singh", "secondedBy": "Councillor Yi-Kieran", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council meeting: THAT the recommendations and actions taken by the Standing Committee on Policy and Strategic Priorities on December 2, 2026 (Reports 1 to 5 and Council Members' Motions 1 to 6) be approved.", "movedBy": "Councillor Yi-Kieran", "secondedBy": "Councillor Singh", "passed": true, "voting": {"mode": "unanimous", "result": "for"}},
+  {"description": "Council meeting adjournment: THAT the meeting be adjourned.", "movedBy": "Councillor Reilly", "secondedBy": "Councillor Yi-Kieran", "passed": true, "voting": {"mode": "unanimous", "result": "for"}}
+]

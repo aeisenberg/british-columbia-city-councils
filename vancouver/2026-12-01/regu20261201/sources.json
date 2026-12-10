@@ -5,6 +5,11 @@
       "url": "https://council.vancouver.ca/20261201/documents/regu20261201ag.pdf",
       "sha256": "25f6e931d9b957b60a6217630b09ba4f636e3837d201a4430c178fc03214b5c3",
       "downloadedOn": "2026-11-27"
+    },
+    "minutes": {
+      "url": "https://council.vancouver.ca/20261201/documents/regu20261201min.pdf",
+      "sha256": "47dfe8cd4cb319426001ab059c2df9306ec20c505df4c6bcb652409425455ace",
+      "downloadedOn": "2026-12-10"
     }
   }
 }

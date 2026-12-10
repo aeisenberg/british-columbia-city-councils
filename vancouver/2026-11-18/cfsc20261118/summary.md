@@ -47,3 +47,29 @@ Source: https://council.vancouver.ca/20261118/documents/cfsc20261118min.pdf
 | 41 | Council: THAT the recommendations and actions taken by the Standing Committee on City Finance and Services at its meeting of November 18, 2026, as contained in Reports 1 and 2 and Council Members' Motions 1 and 2 and 7 to 15, be approved. | Councillor Reilly | Councillor Singh | Passed | Unanimous (for) |
 | 42 | Council By-laws: THAT Council enact by-law number 1 (By-law No. 14896, borrowing of certain sums of money from January 8, 2027, to January 7, 2028) and authorize the Mayor and City Clerk to sign and seal it. | Councillor Klassen | Councillor Maloney | Passed | Unanimous (for) |
 | 43 | Council Adjournment: THAT the meeting be adjourned. | Councillor Maloney | Councillor Singh | Passed | Unanimous (for) |
+
+### 2026-11-18 cfsc20261118: Agenda
+
+Source: https://council.vancouver.ca/20261118/documents/cfsc20261118ag_revised.pdf
+
+| # | Description | Motion | Withdrawn | Registered speakers |
+|---|---|---|---|---|
+| 1 | Report: Quarterly Capital Budget Adjustments and Closeouts | — | No | — |
+| 2 | Report: 2027 Annual Financial Authorities | — | No | — |
+| 1 | Council Members' Motion: Sustainable School Food Funding | https://council.vancouver.ca/20261118/documents/cfscmotion1.pdf | No | — |
+| 2 | Council Members' Motion: Enacting the Universal Tenant Rights By-law and Criminalizing Predatory Practices | https://council.vancouver.ca/20261118/documents/cfscmotion2.pdf | No | 12 |
+| 3 | Council Members' Motion: Responsible and Accountable Use of Artificial Intelligence at the City of Vancouver - WITHDRAWN | — | Yes | — |
+| 4 | Council Members' Motion: Expanding Vancouver's Circular Economy Through Public Infrastructure - WITHDRAWN | — | Yes | — |
+| 5 | Council Members' Motion: Defending Vancouver’s Local Economy and Coastal Waters from the Proposed West Coast Pipeline Expansion - WITHDRAWN | — | Yes | — |
+| 6 | Council Members' Motion: Using Major Events Tax Revenue to Support Hotel Workers Affected by the FIFA World Cup - WITHDRAWN | — | Yes | — |
+| 7 | Council Members' Motion: Moisture Monitoring and Prevention Standards in Residential Rental Housing | https://council.vancouver.ca/20261118/documents/cfscmotion7.pdf | No | 1 |
+| 8 | Council Members' Motion: Rescinding 2023 Council Direction: Amendment to the Vancouver Charter (to Dissolve the Vancouver Park Board) | https://council.vancouver.ca/20261118/documents/cfscmotion8.pdf | No | 1 |
+| 9 | Council Members' Motion: Housing with Supports: Improving Public Safety by Tackling Root Causes | https://council.vancouver.ca/20261118/documents/cfscmotion9.pdf | No | 7 |
+| 10 | Council Members' Motion: Addressing the Risks of Digital Infrastructure | https://council.vancouver.ca/20261118/documents/cfscmotion10.pdf | No | 3 |
+| 11 | Council Members' Motion: Introducing the People’s Audit | https://council.vancouver.ca/20261118/documents/cfscmotion11.pdf | No | — |
+| 12 | Council Members' Motion: Restoring Vancouver’s Leadership as an Inclusive, Compassionate, and Resilient City | https://council.vancouver.ca/20261118/documents/cfscmotion12.pdf | No | 17 |
+| 13 | Council Members' Motion: Living it up: Making the City of Vancouver a Living Wage Employer Again | https://council.vancouver.ca/20261118/documents/cfscmotion13.pdf | No | 3 |
+| 14 | Council Members' Motion: Strengthening Safeguards Against Tax Avoidance for Unbuilt Housing Sites | https://council.vancouver.ca/20261118/documents/cfscmotion14.pdf | No | — |
+| 15 | Council Members' Motion: Rainy Day Fund: Funding for a Covered Bench at Every Bus Stop in Vancouver | https://council.vancouver.ca/20261118/documents/cfscmotion15.pdf | No | 13 |
+| 1 | Council meeting, Reports of Committees: Standing Committee of Council on Policy and Strategic Priorities, Wednesday, November 18, 2026 - Approval of recommendations and actions | — | No | — |
+| 1 | By-law 1: A By-law to authorize the borrowing of certain sums of money from January 8, 2027, to January 7, 2028, pending the collection of real property taxes. Subject to the approval of Report 2 | — | No | — |
